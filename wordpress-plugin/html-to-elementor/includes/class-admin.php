@@ -1,78 +1,54 @@
 <?php
-namespace HTEL;
+if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-if ( ! defined( 'ABSPATH' ) ) {
-	exit;
-}
+class HTEL_Admin {
 
-/**
- * Admin UI: menu page, settings, and asset enqueueing.
- */
-class Admin {
+    public function register() {
+        add_action( 'admin_menu',            array( $this, 'add_menu' ) );
+        add_action( 'admin_init',            array( $this, 'register_settings' ) );
+        add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
+    }
 
-	const MENU_SLUG  = 'html-to-elementor';
-	const OPTION_KEY = 'htel_api_url';
+    public function add_menu() {
+        add_menu_page(
+            'HTML to Elementor',
+            'HTML to Elementor',
+            'edit_posts',
+            'html-to-elementor',
+            array( $this, 'render_page' ),
+            'dashicons-html',
+            30
+        );
+    }
 
-	public function register() {
-		add_action( 'admin_menu', array( $this, 'add_menu' ) );
-		add_action( 'admin_init', array( $this, 'register_settings' ) );
-		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
-	}
+    public function register_settings() {
+        register_setting( 'htel_settings', 'htel_api_url', array(
+            'type'              => 'string',
+            'sanitize_callback' => 'esc_url_raw',
+            'default'           => HTEL_API_URL,
+        ));
+        register_setting( 'htel_settings', 'htel_api_key', array(
+            'type'              => 'string',
+            'sanitize_callback' => 'sanitize_text_field',
+            'default'           => '',
+        ));
+    }
 
-	public function add_menu() {
-		add_management_page(
-			__( 'HTML to Elementor', 'html-to-elementor' ),
-			__( 'HTML to Elementor', 'html-to-elementor' ),
-			'edit_posts',
-			self::MENU_SLUG,
-			array( $this, 'render_page' )
-		);
-	}
+    public function enqueue_assets( $hook ) {
+        if ( strpos( $hook, 'html-to-elementor' ) === false ) {
+            return;
+        }
+        wp_enqueue_style( 'htel-admin', HTEL_PLUGIN_URL . 'assets/css/admin.css', array(), HTEL_VERSION );
+        wp_enqueue_script( 'htel-admin', HTEL_PLUGIN_URL . 'assets/js/admin.js', array( 'jquery' ), HTEL_VERSION, true );
+        wp_localize_script( 'htel-admin', 'HTEL', array(
+            'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+            'nonce'   => wp_create_nonce( 'htel_nonce' ),
+        ));
+    }
 
-	public function register_settings() {
-		register_setting(
-			'htel_settings',
-			self::OPTION_KEY,
-			array(
-				'type'              => 'string',
-				'sanitize_callback' => 'esc_url_raw',
-				'default'           => 'http://localhost:3000',
-			)
-		);
-	}
-
-	public function enqueue_assets( $hook ) {
-		if ( 'tools_page_' . self::MENU_SLUG !== $hook ) {
-			return;
-		}
-
-		wp_enqueue_style(
-			'htel-admin',
-			HTEL_PLUGIN_URL . 'assets/css/admin.css',
-			array(),
-			HTEL_VERSION
-		);
-
-		wp_enqueue_script(
-			'htel-admin',
-			HTEL_PLUGIN_URL . 'assets/js/admin.js',
-			array( 'jquery' ),
-			HTEL_VERSION,
-			true
-		);
-
-		wp_localize_script(
-			'htel-admin',
-			'HTEL',
-			array(
-				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-				'nonce'   => wp_create_nonce( 'htel_nonce' ),
-			)
-		);
-	}
-
-	public function render_page() {
-		$api_url = get_option( self::OPTION_KEY, 'http://localhost:3000' );
-		require HTEL_PLUGIN_DIR . 'templates/admin-page.php';
-	}
+    public function render_page() {
+        $api_url = get_option( 'htel_api_url', HTEL_API_URL );
+        $api_key = get_option( 'htel_api_key', '' );
+        require HTEL_PLUGIN_DIR . 'templates/admin-page.php';
+    }
 }

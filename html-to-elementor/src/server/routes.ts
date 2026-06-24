@@ -25,7 +25,7 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
   })
 
   app.post<{ Body: ConvertBody }>('/api/convert', async (request, reply) => {
-    const { html, title } = request.body || ({} as ConvertBody)
+    const { html, title, domain } = request.body || ({} as ConvertBody)
 
     if (!html || !html.trim()) {
       return reply.code(400).send({ success: false, error: 'html is required and cannot be empty' })
@@ -35,7 +35,23 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
       return reply.code(413).send({ success: false, error: 'html exceeds 5MB limit' })
     }
 
+    const startedAt = Date.now()
     const result = await convertHtmlToElementor(html, title || 'Untitled')
+    const durationMs = Date.now() - startedAt
+
+    // Structured conversion log: timestamp, domain, element_count, duration_ms.
+    request.log.info(
+      {
+        event: 'conversion',
+        timestamp: new Date().toISOString(),
+        domain: domain || 'unknown',
+        success: result.success,
+        element_count: result.meta ? result.meta.element_count : 0,
+        duration_ms: durationMs
+      },
+      'html-to-elementor conversion'
+    )
+
     return reply.send(result)
   })
 

@@ -8,7 +8,11 @@ const SKIP_TAGS = ['script', 'style', 'meta', 'link', 'head', 'noscript', 'br']
  * together with its fully computed styles, producing a recursive tree.
  */
 export async function parseHtml(html: string): Promise<ParsedElement[]> {
-  const browser = await chromium.launch({ headless: true })
+  // In hosted/Docker environments a system Chromium can be provided via
+  // PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH; otherwise Playwright's bundled
+  // browser is used.
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined
+  const browser = await chromium.launch({ headless: true, executablePath })
   try {
     const page = await browser.newPage()
     await page.setContent(html, { waitUntil: 'networkidle' })

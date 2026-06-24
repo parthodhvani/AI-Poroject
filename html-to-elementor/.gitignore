@@ -2,3 +2,4 @@ node_modules/
 dist/
 feedback-log.json
 *.log
+.env

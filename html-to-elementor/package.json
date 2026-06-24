@@ -10,6 +10,7 @@
   "dependencies": {
     "fastify": "^4.0.0",
     "@fastify/cors": "^8.5.0",
+    "@fastify/rate-limit": "^9.1.0",
     "playwright": "^1.40.0",
     "cheerio": "^1.0.0",
     "css-tree": "^2.3.0",
